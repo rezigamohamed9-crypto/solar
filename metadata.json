@@ -1,0 +1,5 @@
+{
+  "name": "Solar Explorer 3D",
+  "description": "An interactive 3D solar system explorer featuring Angular, Tailwind CSS, and Google Gemini AI for cosmic knowledge.",
+  "requestFramePermissions": []
+}

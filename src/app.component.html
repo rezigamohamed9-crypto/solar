@@ -1,0 +1,238 @@
+
+<!-- Main Container -->
+<div class="relative w-full h-screen bg-black overflow-hidden font-montserrat text-white select-none">
+
+  <!-- Logo -->
+  <h1 class="absolute top-10 left-0 right-0 mx-auto text-center text-sm uppercase font-light tracking-[4px] z-20 pointer-events-none">
+    Solar Explorer
+    <span class="text-xs text-[#f39041] block mt-1">3D Interactive Experience</span>
+  </h1>
+
+  <!-- Navigation Dots (Left Side) -->
+  <div class="absolute left-[90px] top-1/2 -translate-y-1/2 z-30 flex flex-col gap-[48px]">
+    @for (planet of planets(); track planet.name; let i = $index) {
+      <div 
+        class="group relative cursor-pointer"
+        (click)="selectPlanet(i)"
+      >
+        <!-- Connector Line if not last -->
+        <!-- Dot -->
+        <div class="absolute -left-1 -top-1 w-3 h-3 border-2 border-white rounded-full z-10 transition-colors duration-300"
+             [class.bg-white]="selectedIndex() === i"></div>
+        
+        <!-- Preview Icon (Yellow circle in original, now using planet texture/color) -->
+        <div class="w-[30px] h-[30px] rounded-full shadow-[0_-13px_10px_2px_black_inset] absolute left-0 -top-2 transition-transform duration-300 group-hover:scale-110"
+             [style.background-image]="'url(' + planet.texture + ')'"
+             [style.background-size]="'cover'"
+             [class.opacity-100]="selectedIndex() === i"
+             [class.opacity-0]="selectedIndex() !== i && 'group-hover:opacity-100'">
+        </div>
+
+        <!-- Label Info -->
+        <div class="relative left-[50px] top-px transition-opacity duration-300"
+             [class.opacity-100]="selectedIndex() === i"
+             [class.opacity-40]="selectedIndex() !== i"
+             class="group-hover:opacity-100">
+          <h2 class="text-[11px] uppercase font-light tracking-widest mb-1 flex items-center gap-2">
+            <div class="h-[9px] bg-[#fea082] transition-all duration-300"
+                 [style.width]="selectedIndex() === i ? '30px' : '0px'"
+                 [style.background-color]="planet.color"></div>
+            {{ planet.name }}
+          </h2>
+          <h3 class="text-[8px] uppercase tracking-wider opacity-60 text-[#fea082]"
+              [style.color]="selectedIndex() === i ? '#fea082' : ''">
+            {{ planet.distanceAU }}
+          </h3>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- 3D Scene -->
+  <div class="absolute w-full h-full preserve-3d perspective-800 rotate-x-minus-20">
+    
+    <!-- Planets Loop -->
+    @for (planet of planets(); track planet.name; let i = $index) {
+      <div class="solar-system-layer absolute w-full h-full pointer-events-none"
+           style="transform-style: preserve-3d;">
+        
+        <div class="planet-container absolute left-0 right-0 top-1/2 -translate-y-1/2 mx-auto w-[1200px] h-[1200px] rounded-full transition-all duration-[2.8s] ease-[cubic-bezier(0.33,0,0,1)] bg-red-500 bg-repeat-x"
+             [style]="getPlanetStyle(i)"
+             [style.background-image]="'url(' + planet.texture + ')'"
+             [style.box-shadow]="getBoxShadow(planet)"
+             style="background-size: 1140px 910px !important; bottom: -920px; top: auto;">
+          
+             <!-- Planet Animation: We add a specific class for keyframes if active -->
+             <div class="absolute inset-0 w-full h-full rounded-full"
+                  [class.animate-planet-rotate]="selectedIndex() === i">
+             </div>
+
+             <!-- Rings (Saturn) -->
+             @if (planet.rings) {
+                <!-- Simplified Ring visual using a pseudo-element logic or extra div if needed. 
+                     The original CSS didn't explicitly draw rings with geometry, just texture?
+                     Actually the original CSS '2k_saturn.jpg' might have rings or it's just the sphere. 
+                     The original code doesn't have explicit ring geometry divs, so we stick to texture. 
+                     Wait, looking closer at the provided CSS... 
+                     It seems it just uses the texture. We will stick to that. -->
+             }
+
+             <!-- Moons -->
+             @if (selectedIndex() === i) {
+               @for (moon of planet.moons || []; track moon.name) {
+                 <div class="absolute rounded-full text-center text-white uppercase opacity-0 animate-fade-in"
+                      style="width: 200px; height: 200px; background: red; box-shadow: 0px -30px 30px 10px black inset;"
+                      [style.top.px]="moon.top"
+                      [style.left.px]="moon.left"
+                      [style.transform]="'scale(' + moon.scale + ')'"
+                      [style.background-image]="'url(' + moon.texture + ')'">
+                    <h3 class="font-thin text-[20px] tracking-[5px] relative -top-[120px]" [style.color]="planet.color">Moon</h3>
+                    <h2 class="font-thin text-[40px] tracking-[5px] m-0 relative -top-[120px]">{{ moon.name }}</h2>
+                 </div>
+               }
+             }
+             
+             <!-- Description HUD (Only visible when active) -->
+             <div class="absolute left-0 right-0 mx-auto w-[620px] text-center z-10 transition-opacity duration-1000 delay-500"
+                  style="top: -330px"
+                  [class.opacity-100]="selectedIndex() === i"
+                  [class.opacity-0]="selectedIndex() !== i">
+               <h2 class="text-[10px] tracking-[5px] uppercase font-light mb-1 mt-[60px]" [style.color]="planet.color">Planet</h2>
+               <h1 class="text-[34px] tracking-[16px] uppercase font-light m-0 text-white">{{ planet.name }}</h1>
+               <p class="text-[10px] tracking-[5px] font-light leading-[26px] mt-3.5 mb-2.5 opacity-90 text-white">
+                 {{ planet.description }}
+               </p>
+               <button (click)="toggleDetail()" 
+                       class="text-[11px] font-medium tracking-normal border-b-2 pb-1 relative transition-all hover:px-2 hover:border-white"
+                       [style.color]="planet.color"
+                       [style.border-color]="planet.color">
+                 Read More
+               </button>
+               <div class="mt-4">
+                 <button (click)="openChat()" 
+                         class="bg-white/10 hover:bg-white/20 backdrop-blur-md px-4 py-2 rounded-full text-[10px] tracking-widest uppercase transition-colors flex items-center gap-2 mx-auto">
+                   <i class="fa fa-commenting-o"></i> Ask Cosmic AI
+                 </button>
+               </div>
+             </div>
+
+             <!-- Overlay Shadow -->
+             <div class="absolute border-b-[1020px] border-b-black w-[1800px] height-[620px] -top-[240px] -left-[303px] rounded-full z-0 shadow-[0_-190px_215px_110px_black_inset] pointer-events-none transition-opacity duration-1000"
+                  [class.opacity-100]="selectedIndex() === i"
+                  [class.opacity-40]="selectedIndex() !== i">
+            </div>
+
+        </div>
+      </div>
+    }
+
+  </div>
+
+  <!-- Detail Panel (Slide in from Right) -->
+  <div class="fixed top-0 right-0 h-full w-[420px] bg-white text-black z-50 transform transition-transform duration-500 ease-in-out shadow-2xl overflow-y-auto"
+       [class.translate-x-0]="isDetailOpen()"
+       [class.translate-x-full]="!isDetailOpen()">
+    
+    <div class="p-10 relative">
+      <button (click)="closeDetail()" class="absolute top-5 right-5 text-gray-500 hover:text-black">
+        <i class="fa fa-times text-2xl"></i>
+      </button>
+
+      <h1 class="text-2xl uppercase font-light tracking-[3px] mt-8 pb-4 border-b-2 border-black mb-6">
+        {{ selectedPlanet().name }}
+      </h1>
+
+      <p class="text-xs leading-5 text-[#a0a0a0] mb-6">
+        {{ selectedPlanet().description }}
+      </p>
+
+      <img [ngSrc]="selectedPlanet().detailImage" width="600" height="400" class="w-full rounded mb-6 shadow-md" alt="Planet detail">
+
+      @for (fact of selectedPlanet().facts; track fact.title) {
+        <h2 class="text-[13px] uppercase font-bold mt-6 mb-2 after:content-[''] after:block after:w-[30px] after:h-[2px] after:bg-black after:mt-2">
+          {{ fact.title }}
+        </h2>
+        <p class="text-xs leading-5 text-[#a0a0a0]">
+          {{ fact.content }}
+        </p>
+      }
+      
+      <div class="h-20"></div> <!-- Spacer -->
+    </div>
+  </div>
+
+  <!-- Click backdrop for panel -->
+  @if (isDetailOpen()) {
+    <div (click)="closeDetail()" class="fixed inset-0 bg-black/50 z-40 cursor-pointer backdrop-blur-sm animate-fade-in"></div>
+  }
+
+  <!-- AI Chat Modal -->
+  @if (isChatOpen()) {
+    <div class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div (click)="closeChat()" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+      
+      <div class="relative bg-gray-900 border border-gray-700 w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-scale-up">
+        
+        <!-- Header -->
+        <div class="bg-gray-800 p-4 flex justify-between items-center border-b border-gray-700">
+          <div class="flex items-center gap-3">
+             <div class="w-8 h-8 rounded-full overflow-hidden border border-gray-600">
+               <img [src]="selectedPlanet().texture" class="w-full h-full object-cover">
+             </div>
+             <div>
+               <h3 class="text-sm font-bold tracking-widest uppercase text-white">Ask {{ selectedPlanet().name }}</h3>
+               <p class="text-[10px] text-gray-400">Powered by Gemini AI</p>
+             </div>
+          </div>
+          <button (click)="closeChat()" class="text-gray-400 hover:text-white">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+
+        <!-- Content -->
+        <div class="p-6 overflow-y-auto flex-1 min-h-[200px] flex flex-col gap-4">
+          @if (!chatResponse() && !isChatLoading()) {
+            <div class="text-center text-gray-400 mt-8">
+              <i class="fa fa-question-circle-o text-4xl mb-3 opacity-50"></i>
+              <p class="text-sm">Ask anything about {{ selectedPlanet().name }}!</p>
+              <div class="mt-4 flex flex-wrap gap-2 justify-center">
+                <button (click)="chatQuestion.set('Is there life here?'); askGemini()" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded-full transition">Is there life here?</button>
+                <button (click)="chatQuestion.set('How hot is it?'); askGemini()" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded-full transition">How hot is it?</button>
+              </div>
+            </div>
+          }
+
+          @if (isChatLoading()) {
+             <div class="flex justify-center items-center h-full">
+               <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+             </div>
+          }
+
+          @if (chatResponse()) {
+            <div class="bg-gray-800/50 p-4 rounded-lg border border-gray-700 text-sm leading-relaxed text-gray-200">
+              <p>{{ chatResponse() }}</p>
+            </div>
+          }
+        </div>
+
+        <!-- Input -->
+        <div class="p-4 bg-gray-800 border-t border-gray-700">
+          <div class="relative">
+            <input type="text" 
+                   [(ngModel)]="chatQuestion" 
+                   (keyup.enter)="askGemini()"
+                   placeholder="Type your question..."
+                   class="w-full bg-gray-900 border border-gray-600 rounded-lg pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors">
+            <button (click)="askGemini()" 
+                    [disabled]="!chatQuestion().trim() || isChatLoading()"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 text-blue-400 hover:text-blue-300 disabled:opacity-50 disabled:cursor-not-allowed p-2">
+              <i class="fa fa-paper-plane"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>
